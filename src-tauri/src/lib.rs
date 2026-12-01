@@ -319,9 +319,11 @@ pub fn run() {
     // the reader from starting, and the document it was asked to open is
     // handed over to the one that is running.
     #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
-    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, arguments, _cwd| {
-        hand_over_document(app, &arguments);
-    }));
+    let builder = builder.plugin(tauri_plugin_single_instance::init(
+        |app, arguments, _cwd| {
+            hand_over_document(app, &arguments);
+        },
+    ));
 
     let builder = builder
         .plugin(tauri_plugin_dialog::init())
