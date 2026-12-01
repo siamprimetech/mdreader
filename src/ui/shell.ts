@@ -12,7 +12,6 @@ import { icon } from './icons.ts';
 export interface Shell {
   root: HTMLElement;
   content: HTMLElement;
-  title: HTMLElement;
   progressBar: HTMLElement;
   outlineHost: HTMLElement;
   settingsHost: HTMLElement;
@@ -21,6 +20,7 @@ export interface Shell {
   welcomeHost: HTMLElement;
   toastHost: HTMLElement;
   menuHost: HTMLElement;
+  tabHost: HTMLElement;
   scrim: HTMLElement;
   outlineToggle: HTMLButtonElement;
   settingsToggle: HTMLButtonElement;
@@ -30,11 +30,10 @@ export interface Shell {
   aboutToggle: HTMLButtonElement;
   openButton: HTMLButtonElement;
   closeButton: HTMLButtonElement;
+  metaButton: HTMLButtonElement;
 }
 
 export function createShell(): Shell {
-  const title = h('span', { class: 'toolbar__title' });
-
   const progressBar = h('span', { class: 'progress__bar' });
   const progress = h('div', { class: 'progress' }, [progressBar]);
 
@@ -99,9 +98,11 @@ export function createShell(): Shell {
     'aria-label': 'Reading settings',
   }, [icon('sliders')]);
 
+  const tabHost = h('div', { class: 'toolbar__tabs' });
+
   const toolbar = h('header', { class: 'toolbar' }, [
     h('div', { class: 'toolbar__group toolbar__group--start' }, [outlineToggle, openButton, historyToggle, closeButton]),
-    title,
+    tabHost,
     h('div', { class: 'toolbar__group toolbar__group--end' }, [searchToggle, themeToggle, settingsToggle, aboutToggle]),
   ]);
 
@@ -113,7 +114,19 @@ export function createShell(): Shell {
   const welcomeHost = h('div', { class: 'workspace__welcome' });
   const menuHost = h('div', { class: 'workspace__menu' });
 
+  /* The mark of the information at the head of the file. It only means
+     something for a document that carries metadata, so it stays out of the way
+     until there is one. */
+  const metaButton = h('button', {
+    type: 'button',
+    class: 'icon-button reader__meta',
+    title: 'Information about this document',
+    'aria-label': 'Information about this document',
+    hidden: true,
+  }, [icon('info')]);
+
   const reader = h('div', { class: 'reader' }, [
+    metaButton,
     h('div', { class: 'reader__scroll' }, [h('div', { class: 'reader__column' }, [content])]),
   ]);
 
@@ -146,7 +159,6 @@ export function createShell(): Shell {
   return {
     root,
     content,
-    title,
     progressBar,
     outlineHost,
     settingsHost,
@@ -154,6 +166,7 @@ export function createShell(): Shell {
     statusHost,
     welcomeHost,
     menuHost,
+    tabHost,
     toastHost,
     scrim,
     outlineToggle,
@@ -164,5 +177,6 @@ export function createShell(): Shell {
     aboutToggle,
     openButton,
     closeButton,
+    metaButton,
   };
 }

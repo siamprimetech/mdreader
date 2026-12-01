@@ -128,6 +128,31 @@ fn request_document(app: &tauri::AppHandle, location: String) {
     let _ = app.emit("open-document", location);
 }
 
+/// Hands a document over to the reader that is already running.
+///
+/// The reader is one window with a tab for every document that is open. A
+/// second copy of the application does not start when the first one is
+/// running: the document it was asked to open is handed over to the first
+/// one, which opens it in a tab of its own, and the window of the reader is
+/// brought to the front.
+#[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
+fn hand_over_document(app: &tauri::AppHandle, arguments: &[String]) {
+    // The first argument is the application itself; the document is the
+    // first argument that names a file.
+    if let Some(path) = arguments
+        .iter()
+        .skip(1)
+        .map(PathBuf::from)
+        .find(|argument| argument.is_file())
+    {
+        request_document(app, path.to_string_lossy().into_owned());
+    }
+
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.set_focus();
+    }
+}
+
 /// The location of a document the system handed over.
 ///
 /// macOS gives a file URL that can be turned into a path. iOS and Android
@@ -288,7 +313,17 @@ pub fn run() {
         quiet_the_web_engine();
     }
 
-    let builder = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+
+    // The plugin has to come first: it is the one that stops a second copy of
+    // the reader from starting, and the document it was asked to open is
+    // handed over to the one that is running.
+    #[cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, arguments, _cwd| {
+        hand_over_document(app, &arguments);
+    }));
+
+    let builder = builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init());

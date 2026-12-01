@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The foreground of the Android icon: the sheet of paper with the proofreader's
+  underline, without a background of its own.
+
+  Android shows the launcher icon inside a shape it cuts out itself, and only
+  the middle two thirds of the layer is certain to be seen. The mark is
+  therefore drawn at two thirds of the size of the layer, so that it sits
+  inside that circle whatever shape the phone has chosen.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <g transform="translate(512 512) scale(0.685) rotate(-4) translate(-512 -512)">
+    <rect x="236" y="176" width="552" height="672" rx="42" fill="#F4EFE6" />
+
+    <g fill="#241E18" opacity="0.66">
+      <rect x="322" y="296" width="380" height="32" rx="16" />
+      <rect x="322" y="392" width="380" height="32" rx="16" />
+      <rect x="322" y="488" width="232" height="32" rx="16" />
+    </g>
+
+    <path
+      d="M306 636c62 28 184 26 254-10"
+      stroke="#C0442A"
+      stroke-width="36"
+      stroke-linecap="round"
+      fill="none"
+    />
+  </g>
+</svg>

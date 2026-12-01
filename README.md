@@ -99,6 +99,8 @@ npm install
 npm run tauri:dev      # run it while you work on it
 npm run check          # type checks, the tests, and a production build
 npm run tauri:build    # a packaged application for this platform
+npm run flatpak        # the flatpak on its own (on Linux it also comes
+                       # with tauri:build): built, exported, installed
 ```
 
 On Debian or Ubuntu the packages the build links against are:

@@ -118,6 +118,96 @@ body {
   -webkit-backdrop-filter: blur(14px) saturate(1.3);
 }
 
+/* The strip of documents that are open, in the middle of the toolbar. */
+.toolbar__tabs {
+  grid-column: 2;
+  justify-self: center;
+  min-width: 0;
+  max-width: min(46vw, 34rem);
+}
+
+.tabs__list {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 0 0.7rem;
+  border-left: 1px solid var(--rule);
+  border-right: 1px solid var(--rule);
+}
+
+.tabs__list::-webkit-scrollbar {
+  display: none;
+}
+
+.tabs__tab {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+  min-width: 0;
+  padding: 0.15rem 0.2rem 0.15rem 0.55rem;
+  border-radius: var(--radius-sm);
+  color: var(--ink-faint);
+  transition: background var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.tabs__tab.is-active {
+  background: color-mix(in oklab, var(--ink) 7%, transparent);
+  color: var(--ink);
+}
+
+.tabs__name {
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font-size: var(--font-size-ui);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.tabs__close {
+  display: inline-grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity var(--duration-fast) var(--ease-out),
+    background var(--duration-fast) var(--ease-out);
+}
+
+.tabs__tab:hover .tabs__close,
+.tabs__close:focus-visible {
+  opacity: 0.75;
+}
+
+.tabs__close:hover {
+  opacity: 1;
+  background: color-mix(in oklab, var(--ink) 10%, transparent);
+}
+
+/* A finger has no hover, so the cross is always there to be tapped. */
+@media (hover: none) {
+  .tabs__close {
+    opacity: 0.6;
+  }
+}
+
 .toolbar__group {
   display: flex;
   align-items: center;
@@ -132,27 +222,6 @@ body {
 .toolbar__group--end {
   grid-column: 3;
   justify-self: end;
-}
-
-.toolbar__title {
-  grid-column: 2;
-  justify-self: center;
-  min-width: 0;
-  max-width: 34vw;
-  padding: 0 0.7rem;
-  border-left: 1px solid var(--rule);
-  border-right: 1px solid var(--rule);
-  font-size: var(--font-size-ui);
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* With no document open there is no name to show. */
-.toolbar__title:empty {
-  display: none;
 }
 
 .logo__page {
@@ -273,7 +342,25 @@ body {
 }
 
 .reader {
+  position: relative;
   height: 100%;
+}
+
+/* The mark of the information at the head of the file. It sits in the margin
+   above the text, at the right of the column the page is set in. */
+.reader__meta {
+  position: absolute;
+  top: 3.9rem;
+  right: max(2.5rem, calc((100% - var(--reader-content-width)) / 2 + 2.5rem));
+  z-index: 10;
+  color: var(--ink-faint);
+}
+
+/* The find bar has the same place in the top of the window, and the two
+   would rather not argue about it. */
+.is-search-open .reader__meta {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .reader__scroll {
@@ -298,6 +385,15 @@ body {
 @media (max-width: 720px) {
   .reader__column {
     padding: 5rem 1.25rem 6rem;
+  }
+
+  /* On a phone the mark is smaller and sits nearer the edge, so that it
+     keeps clear of the text. */
+  .reader__meta {
+    top: 3.2rem;
+    right: 1.25rem;
+    width: 1.7rem;
+    height: 1.7rem;
   }
 }
 
@@ -569,6 +665,42 @@ body {
   min-height: 0;
   overflow-y: auto;
   padding: 0.25rem 1.4rem 1.5rem;
+}
+
+/* On iOS the settings do not scroll. The drawer is drawn over a page that
+   cannot scroll, and iOS hands the gesture to the page rather than to the
+   scroller under the finger: the page does not move, and the settings feel
+   frozen. It is a long-standing WebKit fault with a scroller that sits
+   inside a pointer-events:none element (WebKit bug 258255), and the drawer
+   is drawn inside one.
+
+   A box that scrolls sideways as well as down is one that WebKit scrolls
+   itself, so the body is given a sideways scroll of its own: a pixel wide,
+   with no scrollbar to show for it. The settings still scroll down, and
+   cannot be dragged sideways. */
+@supports (-webkit-touch-callout: none) {
+  .settings__body {
+    position: relative;
+    overflow-x: scroll;
+    overscroll-behavior-x: none;
+  }
+
+  /* Only the sideways scrollbar is hidden: the one that shows while the
+     settings scroll down is worth keeping. */
+  .settings__body::-webkit-scrollbar:horizontal {
+    display: none;
+  }
+
+  /* A pixel of sideways overflow, so that the sideways scroll is a real one
+     and not a scrollbar with nothing behind it. */
+  .settings__body::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: -1px;
+    width: 1px;
+    height: 1px;
+  }
 }
 
 .settings__group {
@@ -1433,12 +1565,49 @@ kbd {
     top: max(0.5rem, env(safe-area-inset-top));
     gap: 0.4rem;
     padding: 0.3rem 0.7rem;
+    /* The documents that are open are a row of their own under the buttons:
+       a phone has no room for them beside them. */
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      "start end"
+      "tabs tabs";
+    row-gap: 0;
   }
 
-  /* The name of the open document is in the line at the bottom of the
-     window, so the toolbar does not carry it on a phone. */
-  .toolbar__title {
+  .toolbar__group--start {
+    grid-area: start;
+  }
+
+  .toolbar__group--end {
+    grid-area: end;
+  }
+
+  .toolbar__tabs {
+    grid-area: tabs;
+    justify-self: stretch;
+    max-width: none;
+    margin-top: 0.25rem;
+  }
+
+  .tabs__list {
+    padding-inline: 0;
+    border: none;
+  }
+
+  /* One document is named in the line at the bottom of the window, so the
+     toolbar carries no strip for it. */
+  .toolbar__tabs:not(.is-shared) {
     display: none;
+  }
+
+  /* The strip of documents takes room of its own, so the text and the find
+     bar move down to make room for it. */
+  .app.has-tabs .reader__column {
+    padding-top: 7.2rem;
+  }
+
+  .app.has-tabs .workspace__search {
+    top: max(7rem, calc(env(safe-area-inset-top) + 7rem));
   }
 
   .workspace__search {
@@ -1532,8 +1701,222 @@ kbd {
   .search,
   .welcome__card,
   .menu,
-  .about__scrim {
+  .about__scrim,
+  .metadata__scrim {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
+  }
+}
+
+/* ------------------------------------------------------- metadata window -- */
+
+/* The information at the head of a file, shown in a window of its own. */
+.metadata {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  padding: 1.5rem;
+}
+
+.metadata__scrim {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklab, var(--paper-sunken) 62%, transparent);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  animation: fade-in var(--duration-base) var(--ease-out) both;
+}
+
+.metadata__card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(30rem, 100%);
+  max-height: min(84vh, 44rem);
+  padding: 1.5rem 1.5rem 1.2rem;
+  background: var(--paper-raised);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-panel);
+  animation: about-in var(--duration-base) var(--ease-out) both;
+  /* The window is a frame: the corners are cut here, and the facts scroll
+     inside it. */
+  overflow: hidden;
+}
+
+/* The facts scroll inside the frame. The scroll bar keeps to the straight
+   edge of the window and stays clear of the corners. */
+.metadata__scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--ink) 20%, transparent) transparent;
+  /* The last row keeps some air under it when the facts reach the end, and
+     the rules keep clear of the scroll bar. */
+  padding: 0 0.5rem 0.8rem 0;
+}
+
+.metadata__close {
+  position: absolute;
+  top: 0.7rem;
+  right: 0.7rem;
+  z-index: 2;
+}
+
+.metadata__head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.85rem;
+  align-items: start;
+  padding-bottom: 1.1rem;
+  border-block-end: 1px solid var(--rule);
+}
+
+.metadata__mark {
+  display: inline-grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--accent) 12%, transparent);
+  color: var(--accent);
+}
+
+.metadata__headings {
+  padding-right: 1.6rem;
+}
+
+.metadata__title {
+  margin: 0.1rem 0 0;
+  font-family: var(--font-body);
+  font-size: 1.2rem;
+  font-weight: 550;
+  letter-spacing: -0.01em;
+}
+
+.metadata__note {
+  margin: 0.25rem 0 0;
+  font-size: var(--font-size-small);
+  line-height: 1.45;
+  color: var(--ink-faint);
+}
+
+.metadata__body {
+  padding-top: 0.2rem;
+}
+
+.metadata__group + .metadata__group {
+  margin-top: 1.2rem;
+}
+
+.metadata__group-title {
+  margin: 0.9rem 0 0.1rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+/* The facts, one to a line: a name in small caps, the value beside it. */
+.metadata__list {
+  margin: 0;
+  padding: 0;
+}
+
+.metadata__row {
+  display: grid;
+  grid-template-columns: minmax(4.5rem, 7.5rem) minmax(0, 1fr);
+  gap: 0.1rem 1rem;
+  align-items: baseline;
+  padding-block: 0.55rem;
+  border-block-start: 1px solid var(--rule);
+}
+
+.metadata__key {
+  margin: 0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  overflow-wrap: break-word;
+}
+
+.metadata__value {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.45;
+  color: var(--ink);
+  overflow-wrap: break-word;
+}
+
+.metadata__value--code {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.metadata__list .metadata__list {
+  margin: 0.25rem 0 0;
+  padding-inline-start: 1.1rem;
+  font-size: 0.92rem;
+  color: var(--ink-soft);
+}
+
+.metadata__subkey {
+  color: var(--ink-faint);
+}
+
+/* On a short window the window gives most of its room to the facts, and the
+   head says less. */
+@media (max-height: 560px) {
+  .metadata__mark {
+    width: 1.8rem;
+    height: 1.8rem;
+  }
+
+  .metadata__title {
+    font-size: 1.05rem;
+  }
+
+  .metadata__note {
+    display: none;
+  }
+
+  .metadata__head {
+    padding-bottom: 0.75rem;
+  }
+}
+
+/* On a phone the window is narrower, so the names of the fields give some of
+   their room back to the values. */
+@media (max-width: 720px) {
+  .metadata__card {
+    padding: 1.25rem 1.25rem 1rem;
+  }
+
+  .metadata__head {
+    gap: 0.7rem;
+  }
+
+  .metadata__headings {
+    padding-right: 2.4rem;
+  }
+
+  .metadata__title {
+    font-size: 1.1rem;
+  }
+
+  .metadata__row {
+    grid-template-columns: minmax(3.5rem, 6rem) minmax(0, 1fr);
+    gap: 0.1rem 0.8rem;
   }
 }

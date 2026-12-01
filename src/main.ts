@@ -12,6 +12,7 @@ import { applyAppearance } from './core/appearance.ts';
 import { renderMarkdown } from './core/markdown.ts';
 import { clearMatches, findMatches, focusHit } from './core/search.ts';
 import { resolveTheme, applyTheme, watchSystemTheme } from './core/theme.ts';
+import { closeTab, neighbourTab, openTab, tabId } from './core/tabs.ts';
 import {
   getSettings,
   resetSettings,
@@ -36,16 +37,18 @@ import {
   isUri,
 } from './platform/runtime.ts';
 import { createAboutModal } from './ui/about-modal.ts';
+import { createMetadataModal } from './ui/metadata-modal.ts';
 import { createOutlinePanel } from './ui/outline-panel.ts';
 import { createRecentMenu } from './ui/recent-menu.ts';
 import { createSearchBar } from './ui/search-bar.ts';
 import { createSettingsPanel } from './ui/settings-panel.ts';
 import { createShell } from './ui/shell.ts';
 import { createStatusBar } from './ui/status-bar.ts';
+import { createTabStrip } from './ui/tab-strip.ts';
 import { createToast } from './ui/toast.ts';
 import { createWelcomeScreen } from './ui/welcome.ts';
 import { icon } from './ui/icons.ts';
-import { emit, on, setState, state } from './ui/store.ts';
+import { activeDocument, emit, on, setState, state } from './ui/store.ts';
 
 const app = document.getElementById('app');
 if (!app) throw new Error('The reader needs an #app element to mount into.');
@@ -114,6 +117,12 @@ const statusBar = createStatusBar({
 });
 
 const aboutModal = createAboutModal();
+const metadataModal = createMetadataModal();
+
+const tabStrip = createTabStrip({
+  onSelect: (id) => activateDocument(id),
+  onClose: (id) => closeDocumentById(id),
+});
 
 const recentMenu = createRecentMenu({
   onOpenFile: () => void openDocument(),
@@ -132,7 +141,9 @@ shell.searchHost.append(searchBar.element);
 shell.statusHost.append(statusBar.element);
 shell.welcomeHost.append(welcome.element);
 shell.menuHost.append(recentMenu.element);
+shell.tabHost.append(tabStrip.element);
 shell.root.append(aboutModal.element);
+shell.root.append(metadataModal.element);
 
 // ----------------------------------------------------------------- theme ---
 
@@ -175,6 +186,22 @@ function warmFonts(): void {
 
 // -------------------------------------------------------------- document ---
 
+/** The number of documents that were pasted, which gives each of them a name. */
+let pastedCount = 0;
+
+/**
+ * The identity of a document.
+ *
+ * A document on disk is known by its path, so that the same file opened twice
+ * is one document. Every pasted text is a document of its own.
+ */
+function identityOf(document: ReaderDocument): string {
+  if (document.path) return tabId(document.path, 0);
+
+  pastedCount += 1;
+  return tabId(null, pastedCount);
+}
+
 async function openDocument(): Promise<void> {
   try {
     const document = await pickDocument();
@@ -206,29 +233,67 @@ function showOpenedDocument(opened: OpenedDocument): void {
   });
 }
 
+/**
+ * Opens a document in a tab of its own.
+ *
+ * A document that is already open is not opened twice: the reader brings the
+ * tab it has to the front instead.
+ */
 async function showDocument(document: ReaderDocument): Promise<void> {
-    const rendered = await renderMarkdown(document.content, { baseDirectory: document.directory });
-  
-  setState({ document, rendered, search: { query: '', hits: [], index: 0 } }, 'document', 'search');
+  const id = identityOf(document);
+
+  const open = state.documents.find((entry) => entry.id === id);
+  if (open) {
+    activateDocument(open.id);
+    return;
+  }
+
+  const rendered = await renderMarkdown(document.content, { baseDirectory: document.directory });
+  const { tabs, activeId } = openTab(state.documents, { id, document, rendered });
+
+  setState({ documents: tabs, activeId }, 'document', 'search');
 
   const recents = rememberDocument(document);
   setState({ recents }, 'recents');
 }
 
 /**
- * Closes the open document and puts the welcome screen back.
+ * Brings a document to the front.
+ *
+ * The find bar belongs to the document that was being read, so it is put
+ * away when another document is brought in.
+ */
+function activateDocument(id: string): void {
+  if (state.activeId === id) return;
+  if (!state.documents.some((entry) => entry.id === id)) return;
+
+  toggleSearch(false);
+  setState({ activeId: id }, 'document');
+}
+
+/**
+ * Puts a document away.
  *
  * The app carries on running: the document is only put away, and it stays in
  * the list of recent files so that it can be opened again.
  */
 function closeDocument(): void {
-  if (!state.document) return;
+  const current = activeDocument();
+  if (!current) return;
+
+  closeDocumentById(current.id);
+}
+
+/** Puts a document away, whichever one it is. */
+function closeDocumentById(id: string): void {
+  if (!state.documents.some((entry) => entry.id === id)) return;
 
   toggleSearch(false);
   toggleOutline(false);
   toggleSettings(false);
 
-  setState({ document: null, rendered: null }, 'document');
+  const { tabs, activeId } = closeTab(state.documents, state.activeId, id);
+  setState({ documents: tabs, activeId }, 'document');
 }
 
 async function reopenRecent(recent: RecentFile): Promise<void> {
@@ -264,7 +329,11 @@ async function openStartupDocument(): Promise<void> {
 
 /** Opens a document by its path, if it is not already open. */
 async function openByPath(path: string): Promise<void> {
-  if (state.document?.path === path) return;
+  const open = state.documents.find((entry) => entry.document.path === path);
+  if (open) {
+    activateDocument(open.id);
+    return;
+  }
 
   try {
     await showDocument(await reopenDocument(path));
@@ -288,25 +357,41 @@ async function watchForSystemDocuments(): Promise<void> {
 }
 
 on('document', () => {
-  const { document: current, rendered } = state;
+  const current = activeDocument();
 
   // The close button belongs to the document, so it only appears with one.
   shell.closeButton.hidden = !current;
 
-  if (!current || !rendered) {
+  // The mark of the information belongs to the document as well, and only to
+  // a document that carries any.
+  shell.metaButton.hidden = !current?.rendered.frontmatter;
+
+  // The strip of documents shows what is open, and which one is being read.
+  tabStrip.render(
+    state.documents.map((entry) => ({ id: entry.id, name: entry.document.name })),
+    state.activeId,
+  );
+
+  // A phone carries the strip of documents under the controls, and the room
+  // it takes is made for it there.
+  shell.root.classList.toggle('has-tabs', state.documents.length > 1);
+  shell.tabHost.classList.toggle('is-shared', state.documents.length > 1);
+
+  if (!current) {
     shell.content.replaceChildren();
     shell.welcomeHost.hidden = false;
-    shell.title.textContent = '';
     document.title = 'Simple MD Reader';
     outlinePanel.render([]);
     statusBar.render(null, null);
+    metadataModal.close();
     return;
   }
 
   shell.welcomeHost.hidden = true;
-  shell.content.innerHTML = rendered.html;
-  shell.title.textContent = current.name;
-  document.title = rendered.title ? `${rendered.title} — Simple MD Reader` : 'Simple MD Reader';
+  shell.content.innerHTML = current.rendered.html;
+  document.title = current.rendered.title
+    ? `${current.rendered.title} — Simple MD Reader`
+    : 'Simple MD Reader';
 
   // Stagger the entrance of each block so the page assembles rather than
   // appears.
@@ -314,10 +399,10 @@ on('document', () => {
     (child as HTMLElement).style.setProperty('--block-index', String(index));
   });
 
-  outlinePanel.render(rendered.outline);
-  statusBar.render(current, rendered);
+  outlinePanel.render(current.rendered.outline);
+  statusBar.render(current.document, current.rendered);
   updateProgress();
-  });
+});
 
 on('recents', () => {
   welcome.render(state.recents, isTauri());
@@ -424,6 +509,27 @@ shell.historyToggle.addEventListener('click', () => {
 });
 shell.openButton.addEventListener('click', () => void openDocument());
 shell.closeButton.addEventListener('click', () => closeDocument());
+shell.metaButton.addEventListener('click', () => {
+  const current = activeDocument();
+  if (!current) return;
+
+  // The moment the document was opened is kept with it in the history.
+  const recent = state.recents[0];
+  const openedAt =
+    recent && (recent.path === current.document.path || recent.name === current.document.name)
+      ? recent.openedAt
+      : null;
+
+  metadataModal.open({
+    fields: current.rendered.frontmatter?.fields ?? [],
+    name: current.document.name,
+    folder: current.document.directory,
+    words: current.rendered.wordCount,
+    minutes: current.rendered.readingMinutes,
+    headings: current.rendered.outline.length,
+    openedAt,
+  });
+});
 shell.searchToggle.addEventListener('click', () => toggleSearch(true));
 shell.settingsToggle.addEventListener('click', () => toggleSettings());
 shell.themeToggle.addEventListener('click', () => setTheme(currentTheme() === 'dark' ? 'light' : 'dark'));
@@ -521,6 +627,13 @@ document.addEventListener('keydown', (event) => {
   if (modifier && event.shiftKey && event.key.toLowerCase() === 'd') {
     event.preventDefault();
     setTheme(currentTheme() === 'dark' ? 'light' : 'dark');
+    return;
+  }
+  if (modifier && event.key === 'Tab') {
+    // The documents that are open are read one after the other.
+    event.preventDefault();
+    const next = neighbourTab(state.documents, state.activeId, event.shiftKey ? -1 : 1);
+    if (next) activateDocument(next);
     return;
   }
   if (event.key === 'Escape') {

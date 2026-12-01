@@ -211,10 +211,13 @@ jobs:
           flatpak install --user --assumeyes flathub \
             org.gnome.Platform//50 org.gnome.Sdk//50
 
+      # The branch is main: without --default-branch flatpak-builder would
+      # export the reader as master, which is not the branch it is updated on.
       - name: Build the Flatpak
         run: |
           cp src-tauri/target/release/bundle/deb/*.deb flatpak/md-reader.deb
           flatpak-builder --user --force-clean --disable-updates \
+            --default-branch=main \
             --repo=flatpak-repo .flatpak-build flatpak/local-deb.yml
 
       - name: Make the file that is downloaded
@@ -229,7 +232,7 @@ jobs:
         run: |
           flatpak build-bundle --arch=x86_64 flatpak-repo \
             "Simple MD Reader_${{ needs.prepare.outputs.version }}_amd64.flatpak" \
-            io.github.siamprimetech.mdreader
+            io.github.siamprimetech.mdreader main
           ls -lh *.flatpak
 
       - name: Check the bundle

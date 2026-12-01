@@ -38,10 +38,12 @@ the SIL Open Font License 1.1.
 | @tauri-apps/plugin-opener           | 2.7.2   | MIT OR Apache-2.0       |
 | @tauri-apps/plugin-process          | 2.4.0   | MIT OR Apache-2.0       |
 | @tauri-apps/plugin-updater          | 2.14.0  | MIT OR Apache-2.0       |
+| @types/js-yaml                      | 4.0.9   | MIT                     |
 | @types/jsdom                        | 30.0.0  | MIT                     |
 | @types/node                         | 26.6.5  | MIT                     |
 | dompurify                           | 3.4.17  | (MPL-2.0 OR Apache-2.0) |
 | highlight.js                        | 11.12.0 | BSD-3-Clause            |
+| js-yaml                             | 4.3.2   | MIT                     |
 | jsdom                               | 30.1.3  | MIT                     |
 | markdown-it                         | 15.0.3  | MIT                     |
 | typescript                          | 5.9.3   | Apache-2.0              |
@@ -422,6 +424,7 @@ couple of lint allowances added. `vendor/glib/VENDORED.md` explains why.
 | tauri-plugin-dialog              | 2.8.3                         | Apache-2.0 OR MIT                                   |
 | tauri-plugin-fs                  | 2.7.1                         | Apache-2.0 OR MIT                                   |
 | tauri-plugin-opener              | 2.7.2                         | Apache-2.0 OR MIT                                   |
+| tauri-plugin-single-instance     | 2.5.5                          | Apache-2.0 OR MIT                                  |
 | tauri-plugin-process             | 2.4.0                         | Apache-2.0 OR MIT                                   |
 | tauri-plugin-updater             | 2.14.0                        | Apache-2.0 OR MIT                                   |
 | tauri-runtime                    | 2.12.2                        | Apache-2.0 OR MIT                                   |

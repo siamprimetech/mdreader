@@ -12,6 +12,8 @@ import type { HLJSApi } from 'highlight.js';
 import MarkdownItFactory, { type MarkdownIt, type Token } from 'markdown-it';
 import { convertFileSrc } from '@tauri-apps/api/core';
 import { isTauri } from '../platform/runtime.ts';
+import { frontmatterTitle, splitFrontmatter } from './frontmatter.ts';
+import type { Frontmatter } from './frontmatter.ts';
 
 export interface OutlineEntry {
   id: string;
@@ -25,6 +27,8 @@ export interface RenderedDocument {
   title: string;
   wordCount: number;
   readingMinutes: number;
+  /** The metadata at the head of the file, when the file carries any. */
+  frontmatter: Frontmatter | null;
 }
 
 export interface RenderOptions {
@@ -234,6 +238,22 @@ function applyHeadingIds(root: HTMLElement, outline: OutlineEntry[]): void {
   });
 }
 
+/**
+ * Puts every table in a box that can scroll.
+ *
+ * A table that does not fit in the page is squeezed until its columns break
+ * the words in them. The box keeps the table whole: the columns keep their
+ * words, and the table scrolls when it has to.
+ */
+function wrapTables(root: HTMLElement): void {
+  for (const table of root.querySelectorAll('table')) {
+    const box = document.createElement('div');
+    box.className = 'prose__table-scroll';
+    table.replaceWith(box);
+    box.append(table);
+  }
+}
+
 /** Renders markdown source into safe HTML plus the metadata the shell needs. */
 export async function renderMarkdown(
   source: string,
@@ -242,6 +262,12 @@ export async function renderMarkdown(
   const parser = createParser(await loadHighlighter(source));
   const outline: OutlineEntry[] = [];
   const takenSlugs = new Set<string>();
+
+  // The metadata at the head of the file is not part of the text: it is taken
+  // off before the markdown is parsed, so that the `---` around it never
+  // shows up as a rule and the words of the metadata are not counted as
+  // reading.
+  const { frontmatter, body } = splitFrontmatter(source);
 
   const defaultHeadingOpen = parser.renderer.rules.heading_open;
   parser.renderer.rules.heading_open = (tokens, index, rendererOptions, env, self) => {
@@ -258,7 +284,7 @@ export async function renderMarkdown(
     return self.renderToken(tokens, index, rendererOptions);
   };
 
-  const rawHtml = parser.render(source);
+  const rawHtml = parser.render(body);
   const cleanHtml = DOMPurify.sanitize(rawHtml, SANITIZE_CONFIG);
 
   const container = document.createElement('div');
@@ -267,9 +293,11 @@ export async function renderMarkdown(
   applyHeadingIds(container, outline);
   applyBaseDirectory(container, options.baseDirectory ?? null);
   markExternalLinks(container);
+  wrapTables(container);
 
   const title =
     outline.find((entry) => entry.level === 1)?.text ??
+    frontmatterTitle(frontmatter) ??
     container.querySelector('h1, h2')?.textContent?.trim() ??
     '';
 
@@ -281,5 +309,6 @@ export async function renderMarkdown(
     title,
     wordCount,
     readingMinutes: Math.max(1, Math.round(wordCount / WORDS_PER_MINUTE)),
+    frontmatter,
   };
 }

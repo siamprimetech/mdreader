@@ -20,6 +20,7 @@ release/
 # The Flatpak: the working directory of the builder, the repository it makes
 # and the scratch installation it reads the SDK from
 .flatpak-build/
+.flatpak-builder/
 .flatpak-repo/
 .flatpak-home/
 flatpak-repo/
@@ -27,6 +28,11 @@ flatpak/md-reader.deb
 
 # Dependencies
 node_modules/
+
+# The lockfile of a package manager this project does not use: the build runs
+# on npm, and two lockfiles only make it unclear which one is the truth
+pnpm-lock.yaml
+pnpm-workspace.yaml
 
 # Rust / Tauri
 src-tauri/target/
@@ -37,6 +43,7 @@ src-tauri/gen/
 
 # Python
 __pycache__/
+.ruff_cache/
 
 # Ruby and fastlane
 .bundle/

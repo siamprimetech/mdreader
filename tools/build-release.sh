@@ -54,10 +54,24 @@ CONFIG=()
 if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
   CONFIG=(--config '{"bundle":{"createUpdaterArtifacts":true}}')
 fi
-npm run tauri:build -- --bundles "$BUNDLES" ${CONFIG[@]+"${CONFIG[@]}"}
-
+# The flatpak joins the packaging through tauri:build (tools/tauri-build.sh):
+# on Linux it packs the Debian package built here, is exported on the branch
+# main, and its single .flatpak file lands in the same folder as the other
+# packages. The argument is passed through so the file is written; without
+# it the reader would only be installed.
+# The folder is emptied before the build, not after: the flatpak step of
+# tauri:build writes its bundle into it while the build runs, and the file
+# has to survive.
 mkdir -p "$RELEASES"
 rm -f "$RELEASES"/*
+# The flatpak joins the packaging through tauri:build (tools/tauri-build.sh):
+# on Linux it packs the Debian package built here, is exported on the branch
+# main, and its single .flatpak file lands in the same folder as the other
+# packages. The argument is passed through so the file is written; without
+# it the reader would only be installed.
+export MD_READER_FLATPAK_ARGS="--bundle"
+npm run tauri:build -- --bundles "$BUNDLES" ${CONFIG[@]+"${CONFIG[@]}"}
+
 for pattern in "${PACKAGES[@]}"; do
   find "$BUNDLE" -maxdepth 2 -type f -name "$pattern" -exec cp -v {} "$RELEASES/" \;
 done

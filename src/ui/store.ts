@@ -24,9 +24,18 @@ export interface SearchState {
   index: number;
 }
 
+/** A document that is open, with the rendering of it. */
+export interface OpenDocument {
+  id: string;
+  document: ReaderDocument;
+  rendered: RenderedDocument;
+}
+
 export interface AppState {
-  document: ReaderDocument | null;
-  rendered: RenderedDocument | null;
+  /** Every document that is open, in the order they were opened. */
+  documents: OpenDocument[];
+  /** The document being read. */
+  activeId: string | null;
   settings: ReaderSettings;
   recents: RecentFile[];
   panels: PanelState;
@@ -40,13 +49,19 @@ type Handler = (event: AppEvent) => void;
 const handlers = new Map<AppEvent, Set<Handler>>();
 
 export const state: AppState = {
-  document: null,
-  rendered: null,
+  documents: [],
+  activeId: null,
   settings: getSettings(),
   recents: [],
   panels: { outline: false, settings: false, search: false },
   search: { query: '', hits: [], index: 0 },
 };
+
+/** The document being read, if there is one. */
+export function activeDocument(): OpenDocument | null {
+  if (!state.activeId) return null;
+  return state.documents.find((entry) => entry.id === state.activeId) ?? null;
+}
 
 /** Registers a listener and returns a function that removes it. */
 export function on(event: AppEvent, handler: Handler): () => void {

@@ -18,7 +18,19 @@ export default defineConfig({
     port: 1420,
     strictPort: true,
     watch: {
-      ignored: ['**/src-tauri/**'],
+      // The reader is built from `src` and from nothing else. The trees
+      // around it are large, and some of them hold links that loop: the
+      // watcher walks into them, cannot make sense of a link and stops the
+      // whole server with an ELOOP.
+      ignored: [
+        '**/src-tauri/**',
+        '**/.flatpak-*',
+        '**/.flatpak-*/**',
+        '**/.toolchain/**',
+        '**/.research/**',
+        '**/store/build/**',
+        '**/vendor/**',
+      ],
     },
   },
   envPrefix: ['VITE_', 'TAURI_'],

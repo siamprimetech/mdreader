@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The background of the Android icon.
+
+  Android draws the launcher icon in two layers: this one fills the shape the
+  system cuts out, and the foreground holds the mark of the reader. The mark
+  of the reader is the artwork of `../source.svg` without its own background,
+  so that the two layers meet without a seam.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="ground" x1="0" y1="0" x2="0.35" y2="1">
+      <stop offset="0" stop-color="#C8492C" />
+      <stop offset="1" stop-color="#9E3019" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1024" height="1024" fill="url(#ground)" />
+</svg>

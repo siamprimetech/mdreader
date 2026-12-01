@@ -101,3 +101,69 @@ test('a document without headings still renders', async () => {
   assert.deepEqual(rendered.outline, []);
   assert.match(rendered.html, /Just a paragraph\./);
 });
+
+test('a table is put in a box that can scroll', async () => {
+  // A table that has to fit in the page breaks the words in its columns.
+  // The box lets it keep its shape and scroll instead.
+  const rendered = await renderMarkdown('| one | two |\n| --- | --- |\n| a | b |\n');
+  const container = parseFragment(rendered.html);
+
+  const box = container.querySelector('.prose__table-scroll');
+  assert.ok(box, 'the table has no box of its own');
+  assert.ok(box.querySelector('table'), 'the table is not in the box');
+});
+
+test('the metadata at the head of a file is read as metadata', async () => {
+  const rendered = await renderMarkdown('---\ntitle: Notes\ndate: 2026-04-12\n---\n\n# Notes\n\nText.\n');
+
+  assert.deepEqual(
+    rendered.frontmatter?.fields.map((field) => [field.key, field.value]),
+    [
+      ['title', 'Notes'],
+      ['date', new Date('2026-04-12T00:00:00Z')],
+    ],
+  );
+});
+
+test('the rules around the metadata never show up in the text', async () => {
+  const rendered = await renderMarkdown('---\ntitle: Notes\n---\n\nText.\n');
+  const container = parseFragment(rendered.html);
+
+  assert.equal(container.querySelector('hr'), null);
+  assert.equal(container.textContent?.includes('title:'), false);
+});
+
+test('the metadata is not counted as reading', async () => {
+  const rendered = await renderMarkdown('---\ntitle: A Long Title Here\n---\n\none two three\n');
+  assert.equal(rendered.wordCount, 3);
+});
+
+test('a file without metadata is read as it stands', async () => {
+  const rendered = await renderMarkdown('Text.\n\n---\n\nMore text.\n');
+  const container = parseFragment(rendered.html);
+
+  assert.equal(rendered.frontmatter, null);
+  assert.equal(container.querySelectorAll('hr').length, 1);
+});
+
+test('a block that is not valid yaml is not metadata', async () => {
+  const rendered = await renderMarkdown('---\ntitle: [unclosed\n---\n\nText.\n');
+
+  assert.equal(rendered.frontmatter, null);
+});
+
+test('the title of the metadata names a document without a heading', async () => {
+  const rendered = await renderMarkdown('---\ntitle: The Quiet Hour\n---\n\nJust a paragraph.\n');
+  assert.equal(rendered.title, 'The Quiet Hour');
+});
+
+test('a heading is still the title of the document', async () => {
+  const rendered = await renderMarkdown('---\ntitle: The Quiet Hour\n---\n\n# A Heading\n');
+  assert.equal(rendered.title, 'A Heading');
+});
+
+test('a list of tags is read as a list', async () => {
+  const rendered = await renderMarkdown('---\ntags:\n  - reading\n  - notes\n---\n\nText.\n');
+
+  assert.deepEqual(rendered.frontmatter?.fields[0]?.value, ['reading', 'notes']);
+});

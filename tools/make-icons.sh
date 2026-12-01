@@ -36,4 +36,16 @@ for icon in src-tauri/icons/ios/*.png; do
   convert "$icon" -background white -alpha remove -alpha off "$icon"
 done
 
+# The mark that the tab of the browser and the site show. The picture is made
+# from the same artwork, so that the reader looks the same everywhere.
+inkscape "$SOURCE" \
+  --export-type=png \
+  --export-width=128 \
+  --export-height=128 \
+  --export-filename="$ROOT/public/favicon.png"
+
+cp "$SOURCE" "$ROOT/public/logo.svg"
+cp "$ROOT/public/favicon.png" "$ROOT/site/images/favicon.png"
+cp "$ROOT/public/logo.svg" "$ROOT/site/images/logo.svg"
+
 echo "icons regenerated"

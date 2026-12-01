@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The monochrome layer of the Android icon.
+
+  A phone that draws its launcher icons in the colours of its own wallpaper
+  uses this layer alone and tints it. The mark is therefore drawn as lines
+  and not as blocks of colour, so that it still reads when it is a single
+  colour.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <g transform="translate(512 512) scale(0.685) rotate(-4) translate(-512 -512)"
+     fill="none" stroke="#000000" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="236" y="176" width="552" height="672" rx="42" stroke-width="30" />
+
+    <g stroke-width="34">
+      <path d="M322 312h380" />
+      <path d="M322 408h380" />
+      <path d="M322 504h232" />
+    </g>
+
+    <path d="M306 636c62 28 184 26 254-10" stroke-width="36" />
+  </g>
+</svg>

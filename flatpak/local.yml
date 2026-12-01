@@ -12,7 +12,7 @@
 #
 # The runtime is the newest one on Flathub. The node and rust extensions of
 # the SDK are the ones that build the front end and the shell.
-app-id: io.github.siamprimitech.mdreader
+app-id: io.github.siamprimetech.mdreader
 runtime: org.gnome.Platform
 runtime-version: '50'
 sdk: org.gnome.Sdk
@@ -23,6 +23,11 @@ finish-args:
   - --socket=fallback-x11
   - --device=dri
   - --share=ipc
+  # The reader is one window: a second copy of it hands the document over
+  # to the first one over the session bus. The names below are the ones the
+  # reader registers: the Tauri identifier plus .SingleInstance.
+  - --talk-name=com.siamprimetech.mdreader.SingleInstance
+  - --own-name=com.siamprimetech.mdreader.SingleInstance
   # The reader opens the files of the user, whatever they are.
   - --filesystem=home
   # The web view of the shell talks to the page it shows.
@@ -78,11 +83,11 @@ modules:
       # The desktop file of the package is renamed after the application, and
       # the icon of it is named the same way.
       - install -Dm644 deb/usr/share/applications/md-reader.desktop /app/share/applications/io.github.siamprimetech.mdreader.desktop
-      - sed -i 's/^Icon=.*/Icon=io.github.siamprimetech.mdreader/' /app/share/applications/io.github.siamprimitech.mdreader.desktop
+      - sed -i 's/^Icon=.*/Icon=io.github.siamprimetech.mdreader/' /app/share/applications/io.github.siamprimetech.mdreader.desktop
       - install -Dm644 src-tauri/icons/128x128@2x.png /app/share/icons/hicolor/256x256/apps/io.github.siamprimetech.mdreader.png
-      - install -Dm644 src-tauri/icons/128x128.png /app/share/icons/hicolor/128x128/apps/io.github.siamprimitech.mdreader.png
+      - install -Dm644 src-tauri/icons/128x128.png /app/share/icons/hicolor/128x128/apps/io.github.siamprimetech.mdreader.png
       - install -Dm644 src-tauri/icons/64x64.png /app/share/icons/hicolor/64x64/apps/io.github.siamprimetech.mdreader.png
       - install -Dm644 src-tauri/icons/32x32.png /app/share/icons/hicolor/32x32/apps/io.github.siamprimetech.mdreader.png
       - install -Dm644 src-tauri/icons/source.svg /app/share/icons/hicolor/scalable/apps/io.github.siamprimetech.mdreader.svg
-      - install -Dm644 src-tauri/linux/io.github.siamprimetech.mdreader.metainfo.xml /app/share/metainfo/io.github.siamprimitech.mdreader.metainfo.xml
+      - install -Dm644 src-tauri/linux/io.github.siamprimetech.mdreader.metainfo.xml /app/share/metainfo/io.github.siamprimetech.mdreader.metainfo.xml
       - install -Dm644 LICENSE.md /app/share/licenses/io.github.siamprimetech.mdreader/LICENSE

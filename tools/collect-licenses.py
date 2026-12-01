@@ -27,6 +27,7 @@ TEXT_SOURCES: dict[str, list[str]] = {
     "MIT": [
         "node_modules/markdown-it/LICENSE",
         "node_modules/@tauri-apps/api/LICENSE-MIT",
+        "node_modules/js-yaml/LICENSE",
     ],
     "Apache-2.0": [
         ".toolchain/cargo/registry/src/*/tauri-2.12.4/LICENSE-APACHE-2.0",

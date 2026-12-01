@@ -28,9 +28,15 @@ glib = "0.18"
 
 # The updater is a desktop concern: on a phone the application is updated
 # through the store, and the plugin does not support those platforms.
+#
+# The reader is one window with a tab for every document that is open. The
+# single instance plugin stops a second copy of the application from starting
+# when the first one is running, and hands over the document the second copy
+# was asked to open.
 [target.'cfg(any(target_os = "macos", target_os = "linux", target_os = "windows"))'.dependencies]
 tauri-plugin-process = "2"
 tauri-plugin-updater = "2"
+tauri-plugin-single-instance = "2.5.5"
 
 [profile.release]
 codegen-units = 1
